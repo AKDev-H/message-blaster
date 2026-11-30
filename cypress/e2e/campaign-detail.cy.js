@@ -6,7 +6,7 @@ const rows = [
 ];
 
 function importCombined(name) {
-    cy.importCampaign({ name, channels: ['gmail', 'whatsapp'], channel: 'both', rows });
+    cy.importCampaign({ name, channels: ['gmail', 'whatsapp'], channel: 'both', rows, subject: 'Your renewal' });
     cy.location('pathname').should('eq', '/campaigns/' + name);
 }
 

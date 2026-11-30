@@ -50,11 +50,10 @@ export function trackingSheet(channel: CampaignChannel, results: boolean): Sheet
 }
 
 async function blankTemplate(channel: CampaignChannel | 'both', recipients: readonly TypedRecipient[] = []): Promise<Buffer> {
-    const columns = blankTemplateColumns(channel).map(([header, key, width]) => [key === 'pdfFilename' ? 'Attachment' : header, key, width] as const);
+    const columns = blankTemplateColumns(channel);
     const { workbook, sheet } = createSheet('Clients', columns, 'FF2F6F73');
-    formatAsText(sheet, columns.map(([, key]) => key).filter(key => ['email', 'phone', 'campaignId'].includes(key)));
-    wrapText(sheet, ['message']);
-    for (const recipient of recipients) sheet.addRow({ ...recipient, consentStatus: 'Opted In' });
+    formatAsText(sheet, columns.map(([, key]) => key).filter(key => ['email', 'phone'].includes(key)));
+    for (const recipient of recipients) sheet.addRow(recipient);
     return toBuffer(workbook);
 }
 

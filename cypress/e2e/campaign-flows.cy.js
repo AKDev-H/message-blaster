@@ -21,6 +21,7 @@ describe('Campaign pages and per-channel content', () => {
             cy.get('#content-tabs').should('be.visible');
             cy.get('input[name="workbook"]').selectFile(path, { force: true });
             cy.typeMessage('Hello {{client_name}}');
+            cy.get('#campaign-subject').type('Your renewal');
 
             cy.get('[data-content-tab="gmail"]').click();
             cy.get('#content-inherits').should('contain', 'Inherits shared message, subject, attachment');

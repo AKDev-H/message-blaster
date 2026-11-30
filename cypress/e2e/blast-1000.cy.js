@@ -5,8 +5,7 @@ function customerRows() {
         const number = index % 100 === 99 ? index - 1 : index;
         return {
             'Client Name': `Customer ${index + 1}`,
-            'Phone Number': `+601${String(20_000_000 + number).padStart(8, '0')}`,
-            'Consent Status': index % 50 === 3 ? 'Not Opted In' : 'Opted In',
+            'Phone Number': index % 50 === 3 ? 'not a phone' : `+601${String(20_000_000 + number).padStart(8, '0')}`,
         };
     });
 }

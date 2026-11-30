@@ -19,9 +19,9 @@ describe('Dashboard', () => {
         cy.get('#template-menu summary').click();
         cy.get('#template-menu [role="menuitem"]').should('have.length', 3);
         const expected = {
-            gmail: ['Client Name', 'Email Address', 'Subject', 'Message', 'Attachment', 'Consent Status', 'Campaign ID'],
-            whatsapp: ['Client Name', 'Phone Number', 'Message', 'Attachment', 'Consent Status', 'Campaign ID'],
-            both: ['Client Name', 'Email Address', 'Phone Number', 'Subject', 'Message', 'Attachment', 'Consent Status', 'Campaign ID'],
+            gmail: ['Client Name', 'Email Address'],
+            whatsapp: ['Client Name', 'Phone Number'],
+            both: ['Client Name', 'Email Address', 'Phone Number'],
         };
         for (const [channel, headers] of Object.entries(expected)) {
             cy.get(`#template-menu a[href="/api/template?channel=${channel}"]`).should('have.attr', 'download');

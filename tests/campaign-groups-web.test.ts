@@ -27,11 +27,10 @@ interface Detail {
 async function workbook(): Promise<Blob> {
     const book = new ExcelJS.Workbook();
     const sheet = book.addWorksheet('Clients');
-    sheet.addRow(['Client Name', 'Email Address', 'Phone Number', 'Subject', 'Message', 'PDF Filename', 'Consent Status', 'Campaign ID']);
-    sheet.addRow(['Ari', 'ari@example.com', '+60123456789', '', '', '', 'Opted In', '']);
-    sheet.addRow(['Ben', 'ben@example.com', '', '', '', '', 'Opted In', '']);
-    sheet.addRow(['Cy', '', '+60123456788', '', '', '', 'Opted In', '']);
-    sheet.addRow(['Dee', 'dee@example.com', '+60123456787', '', '', '', 'Withdrawn', '']);
+    sheet.addRow(['Client Name', 'Email Address', 'Phone Number', 'Campaign ID']);
+    sheet.addRow(['Ari', 'ari@example.com', '+60123456789', 'someone-else']);
+    sheet.addRow(['Ben', 'ben@example.com', '']);
+    sheet.addRow(['Cy', '', '+60123456788']);
     return new Blob([await book.xlsx.writeBuffer()]);
 }
 
@@ -68,7 +67,7 @@ test('one campaign page per link, with shared content, per-channel overrides and
 
     let shown = await detail();
     assert.deepEqual(shown.channels.map(channel => channel.id), ['renewals-gmail', 'renewals-whatsapp']);
-    assert.equal(shown.metrics.people, 3, 'Dee withdrew consent, so three people can be messaged');
+    assert.equal(shown.metrics.people, 3, 'only name and contact columns are read, so Ari’s stray Campaign ID is ignored');
     assert.equal(shown.draft?.shared.script, 'Hello {{client_name}}');
     assert.deepEqual(shown.channels.map(channel => channel.draft?.overrides ?? []), [[], ['message']]);
     assert.deepEqual((await rows('gmail')).rows.filter(row => row.status !== 'SKIPPED').map(row => [row.clientName, row.message, row.subject]),
@@ -143,8 +142,7 @@ test('one campaign page per link, with shared content, per-channel overrides and
     noPhones.set('subject', 'Hi');
     noPhones.set('script', 'Hello');
     const book = new ExcelJS.Workbook();
-    book.addWorksheet('Clients').addRows([['Client Name', 'Email Address', 'Phone Number', 'Subject', 'Message', 'PDF Filename', 'Consent Status', 'Campaign ID'],
-        ['Ari', 'ari@example.com', '', '', '', '', 'Opted In', '']]);
+    book.addWorksheet('Clients').addRows([['Client Name', 'Email Address', 'Phone Number'], ['Ari', 'ari@example.com', '']]);
     noPhones.set('workbook', new Blob([await book.xlsx.writeBuffer()]), 'emails.xlsx');
     const refused = await request('/api/campaign-groups', { method: 'POST', body: noPhones });
     assert.equal(refused.status, 400);

@@ -89,9 +89,9 @@ function seedAudit({ email, name }) {
 }
 
 const headers = {
-    gmail: ['Client Name', 'Email Address', 'Subject', 'Message', 'PDF Filename', 'Consent Status', 'Campaign ID'],
-    whatsapp: ['Client Name', 'Phone Number', 'Message', 'PDF Filename', 'Consent Status', 'Campaign ID'],
-    both: ['Client Name', 'Email Address', 'Phone Number', 'Subject', 'Message', 'PDF Filename', 'Consent Status', 'Campaign ID'],
+    gmail: ['Client Name', 'Email Address'],
+    whatsapp: ['Client Name', 'Phone Number'],
+    both: ['Client Name', 'Email Address', 'Phone Number'],
 };
 
 async function createWorkbook({ name, channel, rows }) {

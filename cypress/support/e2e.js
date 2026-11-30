@@ -25,13 +25,16 @@ Cypress.Commands.add('chooseChannels', channels => {
     }
 });
 
-Cypress.Commands.add('importCampaign', ({ name, channels, channel, rows, message = 'Hi {{client_name}}' }) => {
+// The workbook only carries names and addresses; subject and attachment are set in the composer.
+Cypress.Commands.add('importCampaign', ({ name, channels, channel, rows, message = 'Hi {{client_name}}', subject = 'Hello', attachment = '' }) => {
     cy.task('workbook:create', { name, channel, rows }).then(path => {
         cy.openComposer();
         cy.get('#campaign-name').type(name);
         cy.chooseChannels(channels);
         cy.get('input[name="workbook"]').selectFile(path, { force: true });
         cy.typeMessage(message);
+        if (channels.includes('gmail')) cy.get('#campaign-subject').clear().type(subject, { parseSpecialCharSequences: false });
+        if (attachment) cy.get('#campaign-attachment').select(attachment);
         cy.get('#compose-submit').click();
         cy.get('#compose').should('not.be.visible');
     });

@@ -92,7 +92,8 @@ describe('Attachments and document viewer', () => {
             name: 'with-file',
             channels: ['gmail'],
             channel: 'gmail',
-            rows: [{ 'Client Name': 'Ari', 'Email Address': 'ari@example.com', Subject: 'Hi', 'PDF Filename': 'terms.txt', 'Consent Status': 'Opted In' }],
+            rows: [{ 'Client Name': 'Ari', 'Email Address': 'ari@example.com' }],
+            attachment: 'terms.txt',
         });
         cy.get('#detail-rows').contains('button', 'terms.txt').click();
         cy.get('#viewer-title').should('have.text', 'terms.txt');

@@ -142,11 +142,11 @@ test('dashboard uploads, edits, streams progress, pauses, retries, cancels and d
     await workbook.xlsx.load(await sample.arrayBuffer());
     const sheet = workbook.worksheets[0]!;
     assert.equal(sheet.getCell('B1').value, 'Email Address');
-    assert.equal(sheet.getCell('E1').value, 'Attachment');
+    assert.equal(sheet.actualColumnCount, 2, 'the dashboard template has only name and email');
     assert.equal(sheet.actualRowCount, 1, 'the dashboard template has headers only');
-    sheet.addRow(['Ari', 'ari@example.com', '', '', '', 'Opted In']);
-    sheet.addRow(['Ben', 'retry@example.com', '', '', '', 'Opted In']);
-    sheet.addRow(['Casey', 'casey@example.com', '', '', '', 'Opted In']);
+    sheet.addRow(['Ari', 'ari@example.com']);
+    sheet.addRow(['Ben', 'retry@example.com']);
+    sheet.addRow(['Casey', 'casey@example.com']);
 
     const pdf = new FormData();
     pdf.set('file', new Blob([Uint8Array.from(await readFile('tests/fixtures/sample-document.pdf'))]), 'sales.pdf');
@@ -239,13 +239,15 @@ test('dashboard uploads, edits, streams progress, pauses, retries, cancels and d
     const headers = (combinedSheet.getRow(1).values as unknown[]).filter(Boolean);
     assert.ok(headers.includes('Email Address') && headers.includes('Phone Number'));
     assert.equal(combinedSheet.actualRowCount, 1);
-    combinedSheet.addRow(['Ari', 'ari@example.com', '+60123456789', 'Hello', '', '', 'Opted In']);
-    combinedSheet.addRow(['Ben', 'ben@example.com', '', 'Hello', '', '', 'Opted In']);
+    assert.deepEqual(headers, ['Client Name', 'Email Address', 'Phone Number']);
+    combinedSheet.addRow(['Ari', 'ari@example.com', '+60123456789']);
+    combinedSheet.addRow(['Ben', 'ben@example.com', '']);
     const both = new FormData();
     both.set('id', 'launch');
     both.append('channel', 'gmail');
     both.append('channel', 'whatsapp');
     both.set('script', 'Hi {{client_name}}');
+    both.set('subject', 'Hello');
     both.set('workbook', new Blob([await combinedSample.xlsx.writeBuffer()]), 'both.xlsx');
     const created = await request('/api/campaign-groups', { method: 'POST', body: both });
     assert.equal(created.status, 201);

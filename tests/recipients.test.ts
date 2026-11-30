@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readExcel } from '../src/services/excel/read.js';
+import { readExcelChannels } from '../src/services/excel/read.js';
 import { HttpError } from '../src/web/http-error.js';
 import { readDraft } from '../src/web/input/index.js';
 
@@ -18,12 +18,13 @@ test('typed recipients become an opted-in workbook for either channel', async ()
     ]);
     const draft = await readDraft(form({ recipients, recipientsConsent: 'yes', script: 'Hi' }));
     assert.equal(draft.source, 'recipients');
-    const whatsapp = await readExcel(draft.workbook, 'whatsapp');
+    const parsed = await readExcelChannels(draft.workbook, ['whatsapp', 'gmail']);
+    const whatsapp = parsed.get('whatsapp')!;
     assert.deepEqual(whatsapp.map(({ clientName, phone, consentStatus }) => [clientName, phone, consentStatus]), [
         ['Ari', '+60123456789', 'Opted In'],
         ['Ben', '0123456780', 'Opted In'],
     ]);
-    const gmail = await readExcel(draft.workbook, 'gmail');
+    const gmail = parsed.get('gmail')!;
     assert.equal(gmail[0]?.email, 'ari@example.com');
     assert.equal(gmail[1]?.email, '');
 });

@@ -62,7 +62,16 @@ export function trackingColumnsFor(channel: CampaignChannel, results: boolean): 
     return [...inputColumnsFor(channel), STATUS_COLUMN, transportId, ...RESULT_COLUMNS, ...receiptColumnsFor(channel, results)];
 }
 
+const NAME_COLUMN = INPUT_COLUMNS[0];
+const EMAIL_COLUMN = GMAIL_INPUT_COLUMNS[1];
+const PHONE_COLUMN = INPUT_COLUMNS[1];
+
+/** The only columns the web app reads: a name and the address for the channel. Everything else comes from the composer. */
+export function contactColumnsFor(channel: CampaignChannel) {
+    return [NAME_COLUMN, channel === 'gmail' ? EMAIL_COLUMN : PHONE_COLUMN] as const;
+}
+
 export function blankTemplateColumns(channel: CampaignChannel | 'both'): Column[] {
-    if (channel !== 'both') return [...inputColumnsFor(channel)];
-    return [...GMAIL_INPUT_COLUMNS.slice(0, 2), INPUT_COLUMNS[1], ...GMAIL_INPUT_COLUMNS.slice(2)];
+    if (channel !== 'both') return [...contactColumnsFor(channel)];
+    return [NAME_COLUMN, EMAIL_COLUMN, PHONE_COLUMN];
 }
