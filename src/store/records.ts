@@ -9,6 +9,8 @@ export interface PreparedRow {
     phone: string;
     email?: string;
     subject?: string;
+    cc?: string[];
+    bcc?: string[];
     message: string;
     messageHtml?: string;
     pdfFilename: string;
@@ -46,6 +48,8 @@ export interface WebDraftSettings {
     scriptHtml?: string;
     subject: string;
     attachment: string;
+    cc?: string[];
+    bcc?: string[];
     overrides?: DraftField[];
 }
 
@@ -109,6 +113,7 @@ export function toWebDraftSettings(row: SqlRow): WebDraftSettings {
     const overrides = readOverrides(row.overrides);
     const settings: WebDraftSettings = {
         script: String(row.script), subject: String(row.subject), attachment: String(row.attachment), ...(overrides.length ? { overrides } : {}),
+        ...copyRecipients(row),
     };
     return scriptHtml ? { ...settings, scriptHtml } : settings;
 }
@@ -184,9 +189,19 @@ function messageProgress(row: SqlRow) {
     };
 }
 
-function recipientAddress(row: SqlRow): { phone: string; email?: string; subject?: string } {
+function recipientAddress(row: SqlRow): { phone: string; email?: string; subject?: string; cc?: string[]; bcc?: string[] } {
     if (row.channel !== 'gmail') return { phone: String(row.recipient) };
-    return { phone: '', email: String(row.recipient), subject: String(row.subject) };
+    return { phone: '', email: String(row.recipient), subject: String(row.subject), ...copyRecipients(row) };
+}
+
+function copyRecipients(row: SqlRow): { cc?: string[]; bcc?: string[] } {
+    const cc = splitEmailList(row.cc);
+    const bcc = splitEmailList(row.bcc);
+    return { ...(cc.length ? { cc } : {}), ...(bcc.length ? { bcc } : {}) };
+}
+
+function splitEmailList(value: SQLOutputValue | undefined): string[] {
+    return typeof value === 'string' ? value.split(',').map(address => address.trim()).filter(Boolean) : [];
 }
 
 function optionalText<K extends string>(key: K, value: SQLOutputValue | undefined): { [P in K]?: string } {

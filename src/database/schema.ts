@@ -9,10 +9,11 @@ import { authMigration } from './migrations/007-auth.js';
 import { campaignGroupsMigration } from './migrations/008-campaign-groups.js';
 import { interruptedAtMigration } from './migrations/009-interrupted-at.js';
 import { userProfileMigration } from './migrations/010-user-profile.js';
+import { copyRecipientsMigration } from './migrations/011-copy-recipients.js';
 import { transaction } from './transaction.js';
 
 const migrations = [initialMigration, gmailMigration, webMigration, richScriptsMigration, settingsMigration, dropClientIdMigration, authMigration,
-    campaignGroupsMigration, interruptedAtMigration, userProfileMigration];
+    campaignGroupsMigration, interruptedAtMigration, userProfileMigration, copyRecipientsMigration];
 const latestVersion = migrations.length;
 
 export function migrate(db: DatabaseSync): void {

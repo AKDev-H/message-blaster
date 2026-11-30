@@ -43,6 +43,8 @@ function textPayload(record: MessageRecord): Payload {
     if (record.email !== undefined) payload.email = record.email;
     if (record.subject !== undefined) payload.subject = record.subject;
     if (record.messageHtml !== undefined) payload.html = record.messageHtml;
+    if (record.cc?.length) payload.cc = record.cc;
+    if (record.bcc?.length) payload.bcc = record.bcc;
     return payload;
 }
 

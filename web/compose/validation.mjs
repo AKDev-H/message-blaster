@@ -19,6 +19,25 @@ export function contentErrors(channels, { subject = '', text = '' }) {
     return { subject: channels.includes('gmail') ? subjectError(subject) : '', script: scriptError(text, channels) };
 }
 
+const EMAIL_PATTERN = /^[^\s@,;]{1,64}@[^\s@,;]+\.[^\s@,;]+$/u;
+const MAX_COPIES = 50;
+
+export function isEmail(address) {
+    return address.length <= 254 && EMAIL_PATTERN.test(address);
+}
+
+export function copyErrors(enabled, { cc = '', bcc = '' }) {
+    return enabled ? { cc: emailListError(cc), bcc: emailListError(bcc) } : { cc: '', bcc: '' };
+}
+
+function emailListError(value) {
+    const addresses = value.split(/[\s,;]+/u).filter(Boolean);
+    const invalid = addresses.find(address => !isEmail(address));
+    if (invalid) return `“${invalid}” isn’t a valid email address.`;
+    if (new Set(addresses.map(address => address.toLowerCase())).size > MAX_COPIES) return `Use up to ${MAX_COPIES} addresses.`;
+    return '';
+}
+
 export function fileError(file, extension, required) {
     if (!file) return required ? `Choose a ${extension ? 'workbook' : 'file'}.` : '';
     if (extension && !file.name.toLowerCase().endsWith(extension)) return `Choose a file ending in ${extension}.`;

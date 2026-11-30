@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { joinEmailList } from '../utils/email.util.js';
 import { MESSAGE_STATUSES, type CampaignChannel, type MessageStatus } from '../types/index.js';
 import { getCampaign, getCampaignSummary } from './campaigns.js';
 import { withdrawalChecker } from './consent.js';
@@ -8,8 +9,8 @@ import { WITHDRAWAL_ERROR } from './statuses.js';
 const INSERT_MESSAGE = `
     INSERT INTO messages(
         campaign_id, row_number, client_id, client_name, recipient, subject, message, pdf_filename, consent_status,
-        attachment_hash, import_error, eligible, status, error_message, message_html
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        attachment_hash, import_error, eligible, status, error_message, message_html, cc, bcc
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `;
 const LIST_MESSAGES = `
     SELECT m.*, c.channel FROM messages m JOIN campaigns c ON c.id = m.campaign_id WHERE c.id = ? ORDER BY m.row_number
@@ -86,11 +87,13 @@ function skipReason(row: PreparedRow, recipient: string, channel: CampaignChanne
 }
 
 function messageValues(id: string, channel: CampaignChannel, row: PreparedRow, recipient: string, error: string | null) {
-    const html = channel === 'gmail' ? row.messageHtml ?? null : null;
+    const gmail = channel === 'gmail';
+    const html = gmail ? row.messageHtml ?? null : null;
     const status = error ? 'SKIPPED' : 'PENDING';
     return [
         id, row.rowNumber, '', row.clientName, recipient, row.subject ?? '', row.message, row.pdfFilename,
         row.consentStatus, row.attachmentHash ?? null, error, Number(error === null), status, error, html,
+        gmail ? joinEmailList(row.cc ?? []) : '', gmail ? joinEmailList(row.bcc ?? []) : '',
     ];
 }
 

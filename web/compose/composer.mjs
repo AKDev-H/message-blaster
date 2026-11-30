@@ -4,8 +4,9 @@ import { formFeedback, get, groupPath, request, setError, toast } from '../share
 import { AiWriter } from './ai-writer.mjs';
 import { AttachmentPicker } from './attachments.mjs';
 import { ChannelContent, SHARED } from './channel-content.mjs';
+import { EmailChips } from './email-chips.mjs';
 import { RecipientList } from './recipients/list.mjs';
-import { contentErrors, fileError, sourceErrors } from './validation.mjs';
+import { contentErrors, copyErrors, fileError, sourceErrors } from './validation.mjs';
 import { variableOptions } from './variables.mjs';
 
 export class Composer {
@@ -23,6 +24,7 @@ export class Composer {
         this.editor = new ScriptEditor(script, () => variableOptions(this.#tabChannels()));
         this.controls = this.#findControls(script);
         this.feedback = formFeedback(this.controls, 'compose-error');
+        this.copies = { cc: new EmailChips(this.controls.cc), bcc: new EmailChips(this.controls.bcc) };
         this.recipients = new RecipientList(() => this.#channels(), message => this.feedback.show('recipients', message));
         this.attachments = new AttachmentPicker(this.controls.attachment, viewer, message => this.feedback.show('attachment', message));
         this.ai = new AiWriter(this.editor, { channels: () => this.#tabChannels(), subject: this.controls.subject, showError: this.feedback.show });
@@ -39,6 +41,7 @@ export class Composer {
         this.#locked = detail ? detail.channels.filter(channel => !channel.draft).map(channel => channel.channel) : [];
         this.#form.reset();
         this.#showMode(campaign);
+        this.#fillCopies(detail);
         this.recipients.reset();
         this.#syncSource();
         this.#dialog.showModal();
@@ -57,8 +60,25 @@ export class Composer {
         const field = name => this.#form.elements.namedItem(name);
         return {
             id: field('id'), channel: this.#channelInputs[0], workbook: field('workbook'), recipients: get('recipient-table'),
-            subject: field('subject'), script, attachment: field('attachment'),
+            subject: field('subject'), script, attachment: field('attachment'), cc: field('cc'), bcc: field('bcc'),
         };
+    }
+
+    #copiesEnabled() {
+        return this.#channels().includes('gmail') && !this.#locked.includes('gmail');
+    }
+
+    #fillCopies(detail) {
+        const draft = detail?.channels.find(channel => channel.channel === 'gmail')?.draft;
+        this.copies.cc.value = (draft?.cc ?? []).join(', ');
+        this.copies.bcc.value = (draft?.bcc ?? []).join(', ');
+        this.#showCopies(Boolean(this.copies.cc.value || this.copies.bcc.value));
+    }
+
+    #showCopies(open) {
+        get('copy-inputs').hidden = !open;
+        get('copy-toggle').hidden = open;
+        get('copy-toggle').setAttribute('aria-expanded', String(open));
     }
 
     #channels() {
@@ -112,6 +132,7 @@ export class Composer {
             tab.disabled = this.#locked.includes(channel);
             tab.title = tab.disabled ? `${CHANNEL_LABELS[channel]} has started sending, so its message can’t change.` : '';
         }
+        get('copy-fields').hidden = !this.#copiesEnabled();
         this.recipients.render();
         this.#syncTab();
         this.#syncNames();
@@ -207,7 +228,8 @@ export class Composer {
             channels: this.#channels(), editing: this.#editing(), name: this.controls.id.value.trim(), typing: this.#typing(),
             workbook: this.controls.workbook.files[0],
         };
-        return { ...sourceErrors(source, () => this.recipients.error(this.#editing())), ...content };
+        const copies = copyErrors(this.#copiesEnabled(), { cc: this.copies.cc.value, bcc: this.copies.bcc.value });
+        return { ...sourceErrors(source, () => this.recipients.error(this.#editing())), ...copies, ...content };
     }
 
     #formData() {
@@ -219,6 +241,10 @@ export class Composer {
         data.set('attachment', shared.attachment ?? '');
         data.set('id', this.controls.id.value.trim());
         data.delete('recipientSource');
+        for (const name of ['cc', 'bcc']) {
+            if (this.#copiesEnabled()) data.set(name, this.copies[name].value);
+            else data.delete(name);
+        }
         if (this.#combined()) this.#setOverrides(data);
         this.#setRecipients(data);
         if (this.#editing()) ['id', 'channel'].forEach(name => data.delete(name));
@@ -280,6 +306,10 @@ export class Composer {
         for (const tab of this.#tabs) tab.addEventListener('click', () => this.#switchTab(tab.dataset.contentTab));
         get('content-tabs').addEventListener('keydown', event => this.#moveTab(event));
         get('content-reset').addEventListener('click', () => this.#resetTab());
+        get('copy-toggle').addEventListener('click', () => {
+            this.#showCopies(true);
+            this.controls.cc.focus();
+        });
         this.controls.id.addEventListener('input', () => this.#syncNames());
         this.controls.workbook.addEventListener('change', () => this.#onWorkbookChosen());
         this.#form.addEventListener('submit', event => this.#save(event));

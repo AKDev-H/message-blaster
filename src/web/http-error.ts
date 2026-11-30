@@ -2,7 +2,7 @@ import { AiError } from '../services/ai.service.js';
 import { SecretError } from '../services/secret.service.js';
 import { CampaignExistsError, ConflictError, NotFoundError } from '../errors.js';
 
-export type DraftField = 'id' | 'channel' | 'workbook' | 'recipients' | 'subject' | 'script' | 'attachment'
+export type DraftField = 'id' | 'channel' | 'workbook' | 'recipients' | 'subject' | 'cc' | 'bcc' | 'script' | 'attachment'
     | 'gmailUser' | 'gmailPassword' | 'smtpHost' | 'smtpPort' | 'smtpSecurity' | 'smtpUser' | 'smtpPassword' | 'smtpFrom'
     | 'country' | 'delay' | 'testRecipient';
 

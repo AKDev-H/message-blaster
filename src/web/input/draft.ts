@@ -8,6 +8,7 @@ import { createRecipientsWorkbook } from '../../services/excel/template.js';
 import { cleanScriptHtml, scriptText } from '../../services/rich-script.js';
 import type { DraftField, PreparedRow, SharedContent, Store } from '../../store/index.js';
 import type { CampaignChannel } from '../../types/index.js';
+import { parseEmailList } from '../../utils/email.util.js';
 import { HttpError } from '../http-error.js';
 import { readFile, readText } from './fields.js';
 import { readTypedRecipients } from './recipients.js';
@@ -22,6 +23,8 @@ export interface Draft extends Message {
     source: 'recipients' | 'workbook';
     subject: string;
     attachment: string;
+    cc: string[];
+    bcc: string[];
 }
 
 export interface ChannelDraft extends Draft {
@@ -46,6 +49,8 @@ export async function readDraft(form: FormData, previousWorkbook?: Buffer): Prom
         ...readMessage(form, ''),
         subject: readText(form, 'subject', 255, 'subject').trim(),
         attachment: readText(form, 'attachment', 255, 'attachment').trim(),
+        cc: readEmailList(form, 'cc'),
+        bcc: readEmailList(form, 'bcc'),
     };
 }
 
@@ -54,7 +59,7 @@ export function sharedContent({ script, scriptHtml, subject, attachment }: Draft
 }
 
 export function channelDrafts(form: FormData, shared: Draft, channels: readonly CampaignChannel[], combined: boolean): ChannelDraft[] {
-    return channels.map(channel => (combined ? channelDraft(form, shared, channel) : { ...shared, overrides: [] }));
+    return channels.map(channel => (combined ? channelDraft(form, shared, channel) : { ...shared, ...gmailOnlyCopies(shared, channel), overrides: [] }));
 }
 
 export async function prepareCampaigns(store: Store, env: Environment, targets: readonly CampaignTarget[], drafts: readonly ChannelDraft[],
@@ -64,7 +69,8 @@ export async function prepareCampaigns(store: Store, env: Environment, targets: 
     for (const [index, target] of targets.entries()) {
         const draft = drafts[index]!;
         const rows = selectRows(parsed.get(target.channel) ?? [], target, draft, group);
-        prepared.push({ ...target, draft, rows: await prepareRows(store, env, target.id, rows, draft.script, target.channel, draft.scriptHtml) });
+        const ready = await prepareRows(store, env, target.id, rows, draft.script, target.channel, draft.scriptHtml);
+        prepared.push({ ...target, draft, rows: target.channel === 'gmail' ? ready.map(row => withCopies(row, draft)) : ready });
     }
     return prepared;
 }
@@ -79,12 +85,31 @@ function channelDraft(form: FormData, shared: Draft, channel: CampaignChannel): 
         ...(message ? { ...withoutHtml, ...message } : shared),
         subject: channel === 'gmail' ? subject ?? shared.subject : '',
         attachment: attachment ?? shared.attachment,
+        cc: channel === 'gmail' ? shared.cc : [],
+        bcc: channel === 'gmail' ? shared.bcc : [],
         overrides: [
             ...(message ? ['message' as const] : []),
             ...(subject === undefined ? [] : ['subject' as const]),
             ...(attachment === undefined ? [] : ['attachment' as const]),
         ],
     };
+}
+
+function readEmailList(form: FormData, field: 'cc' | 'bcc'): string[] {
+    const value = readText(form, field, 16_384, field);
+    try {
+        return parseEmailList(value);
+    } catch (error) {
+        throw new HttpError(400, `${error instanceof Error ? error.message : 'Check the addresses'}.`, field);
+    }
+}
+
+function gmailOnlyCopies(draft: Draft, channel: CampaignChannel): Pick<Draft, 'cc' | 'bcc'> {
+    return channel === 'gmail' ? { cc: draft.cc, bcc: draft.bcc } : { cc: [], bcc: [] };
+}
+
+function withCopies(row: PreparedRow, { cc, bcc }: Draft): PreparedRow {
+    return { ...row, ...(cc.length ? { cc } : {}), ...(bcc.length ? { bcc } : {}) };
 }
 
 async function readRecipientSource(form: FormData, previousWorkbook?: Buffer): Promise<Pick<Draft, 'workbook' | 'source'>> {

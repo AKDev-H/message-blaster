@@ -113,7 +113,7 @@ test('custom SMTP connects with the saved server, security mode and From name', 
         verify: async () => true,
         async sendMail(message: SendMailOptions) {
             sent.push(message);
-            return { accepted: [message.to] };
+            return { accepted: [message.to, ...[message.cc, message.bcc].flat().filter(Boolean)] };
         },
     }));
     const settings = {
@@ -131,6 +131,15 @@ test('custom SMTP connects with the saved server, security mode and From name', 
         disableFileAccess: true, disableUrlAccess: true,
     });
     assert.deepEqual(sent[0]?.from, { name: 'Team', address: 'team@example.com' });
+    assert.equal(sent[0]?.cc, undefined, 'no Cc header unless the campaign sets one');
+
+    await service.send({
+        id: '<copy@example.com>', phone: '', email: 'Client@Example.com', subject: 'Hi', text: 'Hello',
+        cc: ['boss@example.com', 'team@example.com'], bcc: ['records@example.com'],
+    });
+    assert.equal(sent[1]?.to, 'client@example.com');
+    assert.deepEqual(sent[1]?.cc, ['boss@example.com', 'team@example.com']);
+    assert.deepEqual(sent[1]?.bcc, ['records@example.com']);
 
     new EmailService({ ...settings, SMTP_SECURITY: 'tls', SMTP_PORT: 465, SMTP_USER: '', SMTP_PASSWORD: '', SMTP_FROM_NAME: '' });
     assert.deepEqual(smtp.mock.calls[1]!.arguments[0], {

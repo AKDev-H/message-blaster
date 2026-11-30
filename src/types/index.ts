@@ -16,6 +16,8 @@ export interface OutgoingMessage {
     html?: string;
     email?: string;
     subject?: string;
+    cc?: string[];
+    bcc?: string[];
     attachment?: { name: string; data: Buffer };
 }
 

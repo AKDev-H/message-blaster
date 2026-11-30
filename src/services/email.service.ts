@@ -51,15 +51,18 @@ export class EmailService implements MessageTransport {
 
     async send(message: OutgoingMessage): Promise<{ acknowledged: true }> {
         if (!this.isReady || !message.email || !message.subject) throw new Error('Email submission is unavailable');
-        const result = await this.#mailer.sendMail(this.mail(message, message.email, message.subject));
-        if (result.accepted.length !== 1) throw new Error('The mail server did not accept the message');
+        const to = normalizeEmail(message.email);
+        const result = await this.#mailer.sendMail(this.mail(message, to, message.subject));
+        if (!(result.accepted as (string | { address: string })[]).some(address => acceptedAddress(address) === to)) throw new Error('The mail server did not accept the message');
         return { acknowledged: true };
     }
 
     private mail(message: OutgoingMessage, to: string, subject: string) {
         return {
             from: this.#from,
-            to: normalizeEmail(to),
+            to,
+            ...(message.cc?.length ? { cc: message.cc } : {}),
+            ...(message.bcc?.length ? { bcc: message.bcc } : {}),
             subject,
             text: message.text,
             messageId: message.id,
@@ -100,6 +103,10 @@ function createMailer(options: MailerOptions) {
         disableFileAccess: true,
         disableUrlAccess: true,
     });
+}
+
+function acceptedAddress(address: string | { address: string }): string {
+    return (typeof address === 'string' ? address : address.address).trim().toLowerCase();
 }
 
 function attachmentOf({ name, data }: { name: string; data: Buffer }) {

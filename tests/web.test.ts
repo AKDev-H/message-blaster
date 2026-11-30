@@ -173,11 +173,22 @@ test('dashboard uploads, edits, streams progress, pauses, retries, cancels and d
     edit.set('script', 'Hi {{client_name}}, here is your updated brochure.');
     edit.set('subject', 'New brochure');
     edit.set('attachment', 'sales.pdf');
+    edit.set('cc', 'nope');
+    const badCopy = await request(`${group()}/draft`, { method: 'PUT', body: edit });
+    assert.equal(badCopy.status, 400);
+    assert.equal((await badCopy.json()).field, 'cc');
+    edit.set('cc', 'Boss@Example.com; team@example.com, boss@example.com');
+    edit.set('bcc', 'records@example.com');
     assert.equal((await request(`${group()}/draft`, { method: 'PUT', body: edit })).status, 200);
+    const drafted = await (await request(group())).json();
+    assert.deepEqual(drafted.channels[0].draft.cc, ['boss@example.com', 'team@example.com'], 'Cc is normalized and de-duplicated');
+    assert.deepEqual(drafted.channels[0].draft.bcc, ['records@example.com']);
     const before = await (await request(channel())).json();
     assert.equal(before.rows[0].message, 'Hi Ari, here is your updated brochure.');
     assert.equal(before.rows[0].pdfFilename, 'sales.pdf');
     assert.equal(before.rows[0].subject, 'New brochure');
+    assert.deepEqual(before.rows[0].cc, ['boss@example.com', 'team@example.com']);
+    assert.deepEqual(before.rows[0].bcc, ['records@example.com']);
     await readProgress(item => item.state === 'Ready' && item.queued === 3);
 
     assert.equal((await command('start', { approve: 'wrong' })).status, 409);
@@ -249,6 +260,7 @@ test('dashboard uploads, edits, streams progress, pauses, retries, cancels and d
     both.set('script', 'Hi {{client_name}}');
     both.set('subject', 'Hello');
     both.set('workbook', new Blob([await combinedSample.xlsx.writeBuffer()]), 'both.xlsx');
+    both.set('cc', 'boss@example.com');
     const created = await request('/api/campaign-groups', { method: 'POST', body: both });
     assert.equal(created.status, 201);
     assert.deepEqual((await created.json()).ids, ['launch-gmail', 'launch-whatsapp']);
@@ -256,6 +268,8 @@ test('dashboard uploads, edits, streams progress, pauses, retries, cancels and d
     const whatsapp = await (await request(`${group('launch')}/whatsapp`)).json();
     assert.equal(whatsapp.campaign.total, 1);
     assert.equal(whatsapp.rows[0].message, 'Hi Ari');
+    assert.equal(whatsapp.rows[0].cc, undefined, 'WhatsApp messages never carry Cc');
+    assert.deepEqual((await (await request(channel('launch'))).json()).rows[0].cc, ['boss@example.com']);
 
     both.set('id', 'launch');
     assert.equal((await request('/api/campaign-groups', { method: 'POST', body: both })).status, 409);

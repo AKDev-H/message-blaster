@@ -1,22 +1,25 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { transaction } from '../database/transaction.js';
 import { ConflictError } from '../errors.js';
+import { joinEmailList } from '../utils/email.util.js';
 import { getCampaign, setState } from './campaigns.js';
 import { deleteRecipients, insertRecipients } from './recipients.js';
 import { toWebDraftSettings, type Campaign, type PreparedRow, type WebDraft, type WebDraftSettings } from './records.js';
 
 const SAVE_DRAFT = `
-    INSERT INTO web_campaign_drafts(campaign_id, workbook, script, subject, attachment, script_html, overrides) VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO web_campaign_drafts(campaign_id, workbook, script, subject, attachment, script_html, overrides, cc, bcc)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(campaign_id) DO UPDATE SET workbook = excluded.workbook, script = excluded.script,
-        subject = excluded.subject, attachment = excluded.attachment, script_html = excluded.script_html, overrides = excluded.overrides
+        subject = excluded.subject, attachment = excluded.attachment, script_html = excluded.script_html, overrides = excluded.overrides,
+        cc = excluded.cc, bcc = excluded.bcc
 `;
-const DRAFT = 'SELECT workbook, script, subject, attachment, script_html, overrides FROM web_campaign_drafts WHERE campaign_id = ?';
-const DRAFT_SETTINGS = 'SELECT script, subject, attachment, script_html, overrides FROM web_campaign_drafts WHERE campaign_id = ?';
+const DRAFT = 'SELECT workbook, script, subject, attachment, script_html, overrides, cc, bcc FROM web_campaign_drafts WHERE campaign_id = ?';
+const DRAFT_SETTINGS = 'SELECT script, subject, attachment, script_html, overrides, cc, bcc FROM web_campaign_drafts WHERE campaign_id = ?';
 const HAS_ATTEMPTS = 'SELECT 1 FROM messages WHERE campaign_id = ? AND attempt_count > 0 LIMIT 1';
 
 export function saveWebDraft(db: DatabaseSync, id: string, draft: WebDraft): void {
     db.prepare(SAVE_DRAFT).run(id, draft.workbook, draft.script, draft.subject, draft.attachment, draft.scriptHtml ?? null,
-        JSON.stringify(draft.overrides ?? []));
+        JSON.stringify(draft.overrides ?? []), joinEmailList(draft.cc ?? []), joinEmailList(draft.bcc ?? []));
 }
 
 export function getWebDraft(db: DatabaseSync, id: string): WebDraft | null {

@@ -258,6 +258,28 @@
                         </div>
                         <p class="field-error" id="attachment-error" aria-live="polite" hidden></p>
                     </div>
+                    <div class="copy-fields" id="copy-fields">
+                        <button type="button" class="text-link" id="copy-toggle" aria-expanded="false" aria-controls="copy-inputs"><i data-icon="plus" data-size="14"></i><span>Add Cc or Bcc</span></button>
+                        <div class="copy-inputs" id="copy-inputs" hidden>
+                            <div class="field">
+                                <label for="campaign-cc">Cc <span class="optional">optional</span></label>
+                                <div class="chip-input">
+                                    <ul class="chip-list" aria-label="Cc addresses"></ul>
+                                    <input id="campaign-cc" name="cc" inputmode="email" autocomplete="off" spellcheck="false" placeholder="manager@example.com, team@example.com" aria-describedby="cc-help cc-error">
+                                </div>
+                                <p class="field-error" id="cc-error" aria-live="polite" hidden></p>
+                            </div>
+                            <div class="field">
+                                <label for="campaign-bcc">Bcc <span class="optional">optional</span></label>
+                                <div class="chip-input">
+                                    <ul class="chip-list" aria-label="Bcc addresses"></ul>
+                                    <input id="campaign-bcc" name="bcc" inputmode="email" autocomplete="off" spellcheck="false" placeholder="records@example.com" aria-describedby="cc-help bcc-error">
+                                </div>
+                                <p class="field-error" id="bcc-error" aria-live="polite" hidden></p>
+                            </div>
+                            <p class="field-help" id="cc-help">Gmail only. Press Enter, comma, or space after each address. Every email in the campaign is copied to these addresses, so each one gets a copy per recipient.</p>
+                        </div>
+                    </div>
                 </div>
 
                 <section class="compose-message" aria-labelledby="message-title">
