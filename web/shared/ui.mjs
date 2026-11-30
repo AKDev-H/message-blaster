@@ -25,10 +25,18 @@ export function link(text, href, className = 'button secondary small', iconName)
     return node;
 }
 
+export const ERROR_DISMISS_MS = 6000;
+const errorTimers = new WeakMap();
+
 export function setError(id, error) {
     const target = get(id);
+    window.clearTimeout(errorTimers.get(target));
     target.textContent = error instanceof Error ? error.message : error || '';
     target.hidden = !target.textContent;
+    // Banner alerts clear themselves; field errors stay until the field is fixed.
+    if (target.textContent && target.classList.contains('inline-error')) {
+        errorTimers.set(target, window.setTimeout(() => setError(id, ''), ERROR_DISMISS_MS));
+    }
 }
 
 let toastTimer;

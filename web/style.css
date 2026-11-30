@@ -1381,6 +1381,11 @@ button.text-link { padding: 0; border: 0; background: none; cursor: pointer; }
     }
 }
 
+/* A loading spinner is essential feedback, so it keeps turning (more slowly) even with reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+    .icon.spinner { animation: spin 1.6s linear infinite !important; }
+}
+
 [tabindex="-1"]:focus { outline: none; }
 
 a.campaign-link { display: inline; text-decoration: none; }

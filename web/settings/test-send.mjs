@@ -1,5 +1,5 @@
 import { icon } from '../shared/icons.mjs';
-import { element, sendJson, setError, toast } from '../shared/ui.mjs';
+import { element, ERROR_DISMISS_MS, sendJson, setError, toast } from '../shared/ui.mjs';
 
 const COPY = {
     gmail: {
@@ -23,6 +23,9 @@ const COPY = {
 export class TestSend {
     #edited = false;
     #busy = false;
+    #dismissedFailure = null;
+    #shownFailure = null;
+    #failureTimer;
 
     constructor(container, channel, onChange) {
         this.channel = channel;
@@ -167,10 +170,26 @@ export class TestSend {
     }
 
     #renderResult(latest, sending, awaiting) {
-        this.result.hidden = !(sending || awaiting || latest?.phase === 'failed');
+        const failed = latest?.phase === 'failed' && latest.id !== this.#dismissedFailure;
+        this.#shownFailure = failed ? latest.id : null;
+        if (failed) this.#dismissFailureLater(latest.id);
+        this.result.hidden = !(sending || awaiting || failed);
         this.result.dataset.phase = latest?.phase ?? '';
         this.confirm.hidden = !awaiting;
         this.status.textContent = this.#resultText(latest, sending, awaiting);
+    }
+
+    // A failed test stays failed on the server, so remember which one was dismissed to keep status polls from showing it again.
+    #dismissFailureLater(id) {
+        if (this.#failureTimer?.id === id) return;
+        window.clearTimeout(this.#failureTimer?.handle);
+        this.#failureTimer = {
+            id,
+            handle: window.setTimeout(() => {
+                this.#dismissedFailure = id;
+                if (this.#shownFailure === id) this.result.hidden = true;
+            }, ERROR_DISMISS_MS),
+        };
     }
 
     #resultText(latest, sending, awaiting) {
