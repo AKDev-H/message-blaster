@@ -965,6 +965,7 @@ button.text-link { padding: 0; border: 0; background: none; cursor: pointer; }
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+.icon.spinner { animation: spin .8s linear infinite; }
 
 .whatsapp-status { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .whatsapp-status .channel-icon { width: 40px; height: 40px; border-radius: 10px; }

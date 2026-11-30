@@ -61,12 +61,24 @@ export async function whileBusy(control, action) {
     if (control.disabled) return;
     control.disabled = true;
     control.classList.add('busy');
+    const restoreIcon = showSpinner(control);
     try {
         await action();
     } finally {
+        restoreIcon();
         control.disabled = false;
         control.classList.remove('busy');
     }
+}
+
+// Swap the control's leading icon for a spinning loader while it works.
+function showSpinner(control) {
+    const original = control.querySelector(':scope > .icon');
+    if (!original) return () => {};
+    const spinner = icon('loader-circle', Number(original.getAttribute('width')) || 16);
+    spinner.classList.add('spinner');
+    original.replaceWith(spinner);
+    return () => spinner.replaceWith(original);
 }
 
 export function formFeedback(fields, generalErrorId) {
